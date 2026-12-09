@@ -1428,12 +1428,12 @@ function vEntrar(){
  if(!A.ready&&S.phase==='loading')return page('Entrar','<p class="mute">Carregando…</p>');
  if(!A.ready)return page('Entrar','<p class="notice w">O login ainda não foi configurado nesta loja (arquivo config.js).</p>');
  const m=authMode,T={entrar:'Entrar',criar:'Criar conta',esqueci:'Recuperar senha'}[m];
- if(m==='tel')return vTel();
+ if(m==='tel'&&USE_PHONE)return vTel();
  return `<div class="wrap auth"><div class="authc">
  <span class="lab">${esc(brand())}</span><h1 class="t2" tabindex="-1">${T}</h1>
  ${m==='esqueci'?'<p class="mute small">Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.</p>':`<div class="atab2" role="tablist"><button role="tab" data-a="amode" data-m="entrar" aria-selected="${m==='entrar'}">Entrar</button><button role="tab" data-a="amode" data-m="criar" aria-selected="${m==='criar'}">Criar conta</button></div>
  <button class="btn gh wide" data-a="google" type="button">${ic('M21 12.2c0-.7-.1-1.3-.2-2H12v3.8h5a4.3 4.3 0 0 1-1.9 2.8v2.3h3A9 9 0 0 0 21 12.2zM12 21a8.9 8.9 0 0 0 6.1-2.2l-3-2.3a5.6 5.6 0 0 1-8.3-2.9H3.7v2.4A9 9 0 0 0 12 21zM6.8 13.6a5.4 5.4 0 0 1 0-3.4V7.8H3.7a9 9 0 0 0 0 8.1zM12 6.6c1.4 0 2.6.5 3.6 1.4l2.7-2.7A9 9 0 0 0 3.7 7.8l3.1 2.4A5.4 5.4 0 0 1 12 6.6z',18)}Continuar com Google</button>
- <button class="btn gh wide" data-a="amode" data-m="tel" type="button">${ic('M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',18)}Continuar com celular</button>
+ ${USE_PHONE?'':'<!--'}<button class="btn gh wide" data-a="amode" data-m="tel" type="button">${ic('M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',18)}Continuar com celular</button>${USE_PHONE?'':'-->'}
  <div class="or"><span>ou com e-mail</span></div>`}
  <form id="authf" class="authf" novalidate>
   ${m==='criar'?'<label class="f">Nome<input id="au-name" autocomplete="name" required></label>':''}
@@ -1465,6 +1465,7 @@ async function submitAuth(){
 }
 
 /* ---- celular ---- */
+const USE_PHONE=false; /* login por celular desligado: mude para true depois de configurar o SMS no Supabase */
 let telStep=0,telNum='',ctStep=0,ctNum='';
 const normTel=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===10||d.length===11)d='55'+d;return /^55\d{10,11}$/.test(d)?'+'+d:(/^\d{11,15}$/.test(d)&&String(v).trim().startsWith('+')?'+'+d:'')};
 const fmtTel=v=>{const d=String(v||'').replace(/\D/g,'');if(/^55\d{10,11}$/.test(d)){const n=d.slice(4);return `+55 (${d.slice(2,4)}) ${n.slice(0,n.length-4)}-${n.slice(-4)}`}return d?'+'+d:''};
@@ -1502,8 +1503,7 @@ function vMetodos(){
  ${row('Google',hasG?'Conectado':'Não conectado',hasG?off('google'):'<button class="btn gh sm" data-a="linkg">Conectar Google</button>')}
  ${row('E-mail e senha',hasE?esc(u.email):u.email?`Crie uma senha para também entrar com ${esc(u.email)}`:'Não configurado',hasE?`<button class="lnk" data-a="chgpw">Trocar senha</button>${off('email')}`:'')}
  ${hasE?'':`<form id="addpwf" class="fg" style="margin:-4px 0 14px">${u.email?'':'<label class="f c3">E-mail<input id="ap-email" type="email" autocomplete="email" required></label>'}<label class="f c3">Nova senha<input id="ap-pass" type="password" autocomplete="new-password" minlength="8" required></label><div class="c6"><button class="btn sm" type="submit">${u.email?'Criar senha':'Adicionar e-mail e senha'}</button> <span id="apmsg" class="note" role="status"></span></div></form>`}
- ${row('Celular',hasT?esc(fmtTel(u.phone)):'Não conectado',hasT?off('phone'):'')}
- ${hasT?'':`<form id="addtelf" class="fg" style="margin:-4px 0 14px">${ctStep===0?'<label class="f c3">Celular com DDD<input id="at-num" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678" required></label>':`<label class="f c3">Código enviado para ${esc(fmtTel(ctNum))}<input id="at-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label>`}<div class="c6"><button class="btn sm" type="submit">${ctStep===0?'Receber código':'Confirmar celular'}</button> ${ctStep?'<button type="button" class="lnk" data-a="ctback">Trocar número</button>':''} <span id="atmsg" class="note" role="status"></span></div></form>`}
+ ${USE_PHONE||hasT?row('Celular',hasT?esc(fmtTel(u.phone)):'Não conectado',hasT?off('phone'):'')+(hasT?'':`<form id="addtelf" class="fg" style="margin:-4px 0 14px">${ctStep===0?'<label class="f c3">Celular com DDD<input id="at-num" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678" required></label>':`<label class="f c3">Código enviado para ${esc(fmtTel(ctNum))}<input id="at-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label>`}<div class="c6"><button class="btn sm" type="submit">${ctStep===0?'Receber código':'Confirmar celular'}</button> ${ctStep?'<button type="button" class="lnk" data-a="ctback">Trocar número</button>':''} <span id="atmsg" class="note" role="status"></span></div></form>`):''}
  <p style="margin-top:22px"><button class="btn gh sm" data-a="signout">Sair da conta</button></p>`;
 }
 /* equipe e clientes (só o proprietário muda papéis) */
