@@ -1399,8 +1399,8 @@ function vConta(){
  ${S.admin?`<div class="acard" style="border-color:var(--acc)"><h3>Administração da loja</h3><p class="small" style="color:var(--ink2)">Você tem acesso ao painel: produtos, fotos, estoque, pedidos, relatórios, aparência e configurações.</p><a class="btn" href="#admin">Abrir o painel</a></div>`:''}
  <div class="split" style="gap:14px;margin:8px 0 28px"><a class="acard" href="#pedidos" style="text-decoration:none;margin:0"><span class="lab">Pedidos</span><p class="t3" style="margin:6px 0 0">${S.myOrders.length} ${S.myOrders.length===1?'pedido':'pedidos'}</p></a><a class="acard" href="#favoritos" style="text-decoration:none;margin:0"><span class="lab">Favoritos</span><p class="t3" style="margin:6px 0 0">${S.fav.length} ${S.fav.length===1?'item':'itens'}</p></a></div>
  <h2>Dados de entrega</h2><p class="small mute">Usados para preencher a finalização de compra. Ficam guardados só na sua conta.</p>
- <form id="pff" class="fg" style="margin-top:12px"><label class="f c3">Nome completo<input id="pf-name" value="${esc(pr.name||nm)}" autocomplete="name"></label><label class="f c3">Celular<input id="pf-tel" value="${esc(pr.phone||'')}" autocomplete="tel"></label><label class="f c2">CEP<input id="pf-cep" inputmode="numeric" maxlength="9" value="${esc(pr.cep||'')}" autocomplete="postal-code"></label><label class="f c4">Endereço<input id="pf-street" value="${esc(pr.street||'')}" autocomplete="address-line1"></label><label class="f c2">Número<input id="pf-num" value="${esc(pr.num||'')}"></label><label class="f c4">Complemento<input id="pf-comp" value="${esc(pr.comp||'')}"></label><label class="f c2">Bairro<input id="pf-bairro" value="${esc(pr.bairro||'')}"></label><label class="f c3">Cidade<input id="pf-city" value="${esc(pr.city||'')}"></label><label class="f c1">UF<select id="pf-uf"><option value=""></option>${ufs.map(u=>`<option ${pr.uf===u?'selected':''}>${u}</option>`).join('')}</select></label><div class="c6"><button class="btn" type="submit">Salvar dados</button> <span id="pfmsg" class="note" role="status"></span></div></form>
- <h2>Acesso</h2><dl class="kv"><dt>E-mail</dt><dd>${esc((AUTH().user||{}).email||'')}</dd><dt>Entrada</dt><dd>${(AUTH().user||{}).provider==='google'?'Google':'E-mail e senha'}</dd></dl><p style="margin-top:18px;display:flex;gap:18px;flex-wrap:wrap">${(AUTH().user||{}).provider==='google'?'':'<button class="lnk" data-a="chgpw">Trocar senha</button>'}<button class="btn gh sm" data-a="signout">Sair da conta</button></p>`);
+ <form id="pff" class="fg" style="margin-top:12px"><label class="f c3">Nome completo<input id="pf-name" value="${esc(pr.name||nm)}" autocomplete="name"></label><label class="f c3">Celular<input id="pf-tel" value="${esc(pr.phone||((AUTH().user||{}).phone?fmtTel(AUTH().user.phone):''))}" autocomplete="tel"></label><label class="f c2">CEP<input id="pf-cep" inputmode="numeric" maxlength="9" value="${esc(pr.cep||'')}" autocomplete="postal-code"></label><label class="f c4">Endereço<input id="pf-street" value="${esc(pr.street||'')}" autocomplete="address-line1"></label><label class="f c2">Número<input id="pf-num" value="${esc(pr.num||'')}"></label><label class="f c4">Complemento<input id="pf-comp" value="${esc(pr.comp||'')}"></label><label class="f c2">Bairro<input id="pf-bairro" value="${esc(pr.bairro||'')}"></label><label class="f c3">Cidade<input id="pf-city" value="${esc(pr.city||'')}"></label><label class="f c1">UF<select id="pf-uf"><option value=""></option>${ufs.map(u=>`<option ${pr.uf===u?'selected':''}>${u}</option>`).join('')}</select></label><div class="c6"><button class="btn" type="submit">Salvar dados</button> <span id="pfmsg" class="note" role="status"></span></div></form>
+ ${vMetodos()}`);
 }
 function vMaint(){const st=S.settings;return `<div class="wrap e404"><span class="n" aria-hidden="true">${esc(brand())}</span><h1 class="t2" tabindex="-1">Voltamos em breve</h1><p class="mute" style="max-width:34em">${st.maintMsg?esc(st.maintMsg):'A loja está passando por ajustes. Volte em alguns instantes.'}</p>${socials().length?`<p>${socials().map(s=>`<a class="tlink" href="${esc(s[1])}" rel="noopener" style="margin-right:18px">${esc(s[0])}</a>`).join('')}</p>`:''}</div>`}
 
@@ -1428,10 +1428,12 @@ function vEntrar(){
  if(!A.ready&&S.phase==='loading')return page('Entrar','<p class="mute">Carregando…</p>');
  if(!A.ready)return page('Entrar','<p class="notice w">O login ainda não foi configurado nesta loja (arquivo config.js).</p>');
  const m=authMode,T={entrar:'Entrar',criar:'Criar conta',esqueci:'Recuperar senha'}[m];
+ if(m==='tel')return vTel();
  return `<div class="wrap auth"><div class="authc">
  <span class="lab">${esc(brand())}</span><h1 class="t2" tabindex="-1">${T}</h1>
  ${m==='esqueci'?'<p class="mute small">Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.</p>':`<div class="atab2" role="tablist"><button role="tab" data-a="amode" data-m="entrar" aria-selected="${m==='entrar'}">Entrar</button><button role="tab" data-a="amode" data-m="criar" aria-selected="${m==='criar'}">Criar conta</button></div>
  <button class="btn gh wide" data-a="google" type="button">${ic('M21 12.2c0-.7-.1-1.3-.2-2H12v3.8h5a4.3 4.3 0 0 1-1.9 2.8v2.3h3A9 9 0 0 0 21 12.2zM12 21a8.9 8.9 0 0 0 6.1-2.2l-3-2.3a5.6 5.6 0 0 1-8.3-2.9H3.7v2.4A9 9 0 0 0 12 21zM6.8 13.6a5.4 5.4 0 0 1 0-3.4V7.8H3.7a9 9 0 0 0 0 8.1zM12 6.6c1.4 0 2.6.5 3.6 1.4l2.7-2.7A9 9 0 0 0 3.7 7.8l3.1 2.4A5.4 5.4 0 0 1 12 6.6z',18)}Continuar com Google</button>
+ <button class="btn gh wide" data-a="amode" data-m="tel" type="button">${ic('M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',18)}Continuar com celular</button>
  <div class="or"><span>ou com e-mail</span></div>`}
  <form id="authf" class="authf" novalidate>
   ${m==='criar'?'<label class="f">Nome<input id="au-name" autocomplete="name" required></label>':''}
@@ -1461,13 +1463,56 @@ async function submitAuth(){
  else{e=await A.reset(em);if(!e){ok.textContent='Se existir uma conta com esse e-mail, você vai receber o link em instantes.';b.disabled=false;b.textContent=lbl;return}}
  if(e){err.textContent=e;b.disabled=false;b.textContent=lbl}
 }
+
+/* ---- celular ---- */
+let telStep=0,telNum='',ctStep=0,ctNum='';
+const normTel=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===10||d.length===11)d='55'+d;return /^55\d{10,11}$/.test(d)?'+'+d:(/^\d{11,15}$/.test(d)&&String(v).trim().startsWith('+')?'+'+d:'')};
+const fmtTel=v=>{const d=String(v||'').replace(/\D/g,'');if(/^55\d{10,11}$/.test(d)){const n=d.slice(4);return `+55 (${d.slice(2,4)}) ${n.slice(0,n.length-4)}-${n.slice(-4)}`}return d?'+'+d:''};
+function vTel(){
+ return `<div class="wrap auth"><div class="authc"><span class="lab">${esc(brand())}</span><h1 class="t2" tabindex="-1">Entrar com celular</h1>
+ <form id="telf" class="authf" novalidate>
+ ${telStep===0?`<p class="mute small" style="margin:0">Enviamos um código por SMS. Se for sua primeira vez, a conta é criada na hora.</p>
+  <label class="f">Celular com DDD<input id="tl-num" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678" value="${esc(telNum?fmtTel(telNum):'')}" required></label>
+  <label class="f">Nome <span class="mute">(só na primeira vez)</span><input id="tl-name" autocomplete="name"></label>`
+ :`<p class="mute small" style="margin:0">Digite o código de 6 números enviado para <b>${esc(fmtTel(telNum))}</b>.</p>
+  <label class="f">Código<input id="tl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label>
+  <p style="margin:0;display:flex;gap:18px;flex-wrap:wrap"><button type="button" class="lnk" data-a="telre">Reenviar código</button><button type="button" class="lnk" data-a="telback">Trocar número</button></p>`}
+  <p class="err" id="tlerr" role="alert"></p>
+  <button class="btn wide" type="submit" id="tlbtn">${telStep===0?'Receber código':'Entrar'}</button>
+  <p style="margin:0;text-align:center"><button type="button" class="lnk" data-a="amode" data-m="entrar">Entrar de outro jeito</button></p>
+ </form></div></div>`;
+}
+async function submitTel(){
+ const A=AUTH(),err=$('#tlerr'),b=$('#tlbtn');err.textContent='';
+ if(telStep===0){const n=normTel($('#tl-num').value);if(!n){err.textContent='Digite o celular com DDD, por exemplo (11) 91234-5678.';$('#tl-num').focus();return}
+  b.disabled=true;b.textContent='Enviando…';const e=await A.phoneSend(n,$('#tl-name').value.trim());
+  if(e){err.textContent=e;b.disabled=false;b.textContent='Receber código';return}
+  telNum=n;telStep=1;if(!sessionStorage.getItem('drc.after'))sessionStorage.setItem('drc.after','conta');$('#app').innerHTML=vTel();setTimeout(()=>$('#tl-code')&&$('#tl-code').focus(),30);return}
+ const c=$('#tl-code').value.replace(/\D/g,'');if(c.length<6){err.textContent='Digite o código completo.';return}
+ b.disabled=true;b.textContent='Conferindo…';const e=await A.phoneVerify(telNum,c);
+ if(e){err.textContent=e;b.disabled=false;b.textContent='Entrar'}
+}
+/* ---- Minha conta: formas de entrar ---- */
+function vMetodos(){
+ const u=AUTH().user||{},pv=u.providers||[],n=pv.length,canOff=n>1;
+ const hasG=pv.includes('google'),hasE=pv.includes('email'),hasT=pv.includes('phone')||!!u.phone;
+ const off=k=>canOff?`<button class="lnk" data-a="unlink" data-p="${k}">Desconectar</button>`:'';
+ const row=(t,st,act)=>`<div class="acard" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 10px"><div><b>${t}</b><p class="small mute" style="margin:2px 0 0">${st}</p></div><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${act}</div></div>`;
+ return `<h2>Formas de entrar</h2><p class="small mute">Você pode usar uma só ou todas. Qualquer uma delas abre esta mesma conta, com os mesmos pedidos e favoritos.</p>
+ ${row('Google',hasG?'Conectado':'Não conectado',hasG?off('google'):'<button class="btn gh sm" data-a="linkg">Conectar Google</button>')}
+ ${row('E-mail e senha',hasE?esc(u.email):u.email?`Crie uma senha para também entrar com ${esc(u.email)}`:'Não configurado',hasE?`<button class="lnk" data-a="chgpw">Trocar senha</button>${off('email')}`:'')}
+ ${hasE?'':`<form id="addpwf" class="fg" style="margin:-4px 0 14px">${u.email?'':'<label class="f c3">E-mail<input id="ap-email" type="email" autocomplete="email" required></label>'}<label class="f c3">Nova senha<input id="ap-pass" type="password" autocomplete="new-password" minlength="8" required></label><div class="c6"><button class="btn sm" type="submit">${u.email?'Criar senha':'Adicionar e-mail e senha'}</button> <span id="apmsg" class="note" role="status"></span></div></form>`}
+ ${row('Celular',hasT?esc(fmtTel(u.phone)):'Não conectado',hasT?off('phone'):'')}
+ ${hasT?'':`<form id="addtelf" class="fg" style="margin:-4px 0 14px">${ctStep===0?'<label class="f c3">Celular com DDD<input id="at-num" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678" required></label>':`<label class="f c3">Código enviado para ${esc(fmtTel(ctNum))}<input id="at-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label>`}<div class="c6"><button class="btn sm" type="submit">${ctStep===0?'Receber código':'Confirmar celular'}</button> ${ctStep?'<button type="button" class="lnk" data-a="ctback">Trocar número</button>':''} <span id="atmsg" class="note" role="status"></span></div></form>`}
+ <p style="margin-top:22px"><button class="btn gh sm" data-a="signout">Sair da conta</button></p>`;
+}
 /* equipe e clientes (só o proprietário muda papéis) */
 async function loadTeam(){
  const el=$('#team');if(!el||!window.__sb)return;
- const {data,error}=await window.__sb.from('profiles').select('id,name,email,role,created_at').order('created_at',{ascending:false}).limit(500);
+ const q=c=>window.__sb.from('profiles').select(c).order('created_at',{ascending:false}).limit(500);let {data,error}=await q('id,name,email,phone,role,created_at');if(error)({data,error}=await q('id,name,email,role,created_at'));
  if(error){el.innerHTML='<p class="err">Não foi possível carregar as contas.</p>';return}
  const L=data||[],R={cliente:'Cliente',admin:'Administrador',owner:'Proprietário'};
- el.innerHTML=`<div class="kpis"><div class="kpi"><b>${L.length}</b><span>Contas</span></div><div class="kpi"><b>${L.filter(u=>u.role!=='cliente').length}</b><span>Equipe</span></div></div><div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>E-mail</th><th>Desde</th><th>Papel</th></tr></thead><tbody>${L.map(u=>`<tr><td>${esc(u.name||'')}</td><td>${esc(u.email||'')}</td><td class="nw">${fmtD(u.created_at)}</td><td>${S.owner&&u.id!==S.uid?`<select data-role="${esc(u.id)}" aria-label="Papel de ${esc(u.name||u.email)}">${Object.entries(R).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select>`:`<span class="pill ${u.role==='cliente'?'':'b'}">${R[u.role]||u.role}</span>`}</td></tr>`).join('')}</tbody></table></div>${S.owner?'<p class="note">Administradores gerenciam a loja, mas não mudam papéis. Só o proprietário promove ou remove administradores.</p>':''}`;
+ el.innerHTML=`<div class="kpis"><div class="kpi"><b>${L.length}</b><span>Contas</span></div><div class="kpi"><b>${L.filter(u=>u.role!=='cliente').length}</b><span>Equipe</span></div></div><div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>E-mail ou celular</th><th>Desde</th><th>Papel</th></tr></thead><tbody>${L.map(u=>`<tr><td>${esc(u.name||'')}</td><td>${esc(u.email||(u.phone?fmtTel(u.phone):''))}</td><td class="nw">${fmtD(u.created_at)}</td><td>${S.owner&&u.id!==S.uid?`<select data-role="${esc(u.id)}" aria-label="Papel de ${esc(u.name||u.email)}">${Object.entries(R).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select>`:`<span class="pill ${u.role==='cliente'?'':'b'}">${R[u.role]||u.role}</span>`}</td></tr>`).join('')}</tbody></table></div>${S.owner?'<p class="note">Administradores gerenciam a loja, mas não mudam papéis. Só o proprietário promove ou remove administradores.</p>':''}`;
 }
 
 /* ================= navegação ================= */
@@ -1567,10 +1612,15 @@ document.addEventListener('click',async e=>{
  case 'review':openReview(d.pid,d.code,d.c,d.s);break;
  /* admin */
  case 'login':{if(d.after!==undefined)sessionStorage.setItem('drc.after',d.after||curHash());if(el.tagName==='A'){e.preventDefault();authMode='entrar';go('entrar')}break}
- case 'amode':authMode=d.m;$('#app').innerHTML=vEntrar();setTimeout(()=>{const f=$('#au-name')||$('#au-email');if(f)f.focus()},30);break;
+ case 'amode':authMode=d.m;if(d.m==='tel'){telStep=0}$('#app').innerHTML=vEntrar();setTimeout(()=>{const f=$('#au-name')||$('#au-email');if(f)f.focus()},30);break;
  case 'google':{if(!sessionStorage.getItem('drc.after'))sessionStorage.setItem('drc.after','conta');const r=await AUTH().google();if(r)$('#auerr').textContent=r;break}
  case 'pwshow':{const i=$('#au-pass');i.type=i.type==='password'?'text':'password';el.textContent=i.type==='password'?'Mostrar':'Ocultar';break}
  case 'signout':AUTH().signOut();break;
+ case 'telre':{telStep=0;$('#app').innerHTML=vTel();break}
+ case 'telback':{telStep=0;telNum='';$('#app').innerHTML=vTel();break}
+ case 'ctback':{ctStep=0;ctNum='';route();break}
+ case 'linkg':{el.disabled=true;const r=await AUTH().linkGoogle();if(r){el.disabled=false;toast(r)}break}
+ case 'unlink':{const nm={google:'o Google',email:'o e-mail e senha',phone:'o celular'}[d.p];if(!confirm(`Desconectar ${nm} desta conta? Você não vai mais conseguir entrar por ele.`))return;const r=await AUTH().unlink(d.p);if(r){toast(r);return}toast('Desconectado');setTimeout(()=>location.reload(),600);break}
  case 'chgpw':go('nova-senha');break;
  case 'theme':{const order=['auto','light','dark'],n=order[(order.indexOf(curTheme())+1)%3];LS.set('drc.theme',n);applyLook();toast('Tema: '+THEMES[n]);break}
  case 'lkreset':{$('#lk-acc').value='#2433ff';$('#lk-rad').value='retos';$('#lk-font').value='Archivo';$('#lk-theme').value='auto';previewLook();break}
@@ -1625,11 +1675,16 @@ document.addEventListener('input',e=>{
  if(t.id==='aq'){aQ=t.value;const pos=t.selectionStart;renderAdmin();const n=$('#aq');if(n){n.focus();n.setSelectionRange(pos,pos)}}
  if(['pcep','ccep','k-cep','pf-cep'].includes(t.id))t.value=fmtCep(t.value);
  if(t.id==='k-cpf'){let v=t.value.replace(/\D/g,'').slice(0,11);t.value=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+ if(t.id==='tl-num'||t.id==='at-num'){if(!t.value.trim().startsWith('+')){const v=t.value.replace(/\D/g,'').slice(0,11);t.value=v.length>6?`(${v.slice(0,2)}) ${v.slice(2,v.length-4)}-${v.slice(-4)}`:v.length>2?`(${v.slice(0,2)}) ${v.slice(2)}`:v}}
  if(t.id==='k-tel'){const v=t.value.replace(/\D/g,'').slice(0,11);t.value=v.length>6?`(${v.slice(0,2)}) ${v.slice(2,v.length-4)}-${v.slice(-4)}`:v.length>2?`(${v.slice(0,2)}) ${v.slice(2)}`:v}
 });
 document.addEventListener('submit',async e=>{
  const f=e.target;e.preventDefault();
  if(f.id==='authf'){submitAuth();return}
+ if(f.id==='telf'){submitTel();return}
+ if(f.id==='addpwf'){const m=$('#apmsg'),em=$('#ap-email')?$('#ap-email').value.trim():'',pw=$('#ap-pass').value;if($('#ap-email')&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){m.textContent='Digite um e-mail válido.';return}if(pw.length<8){m.textContent='A senha precisa ter pelo menos 8 caracteres.';return}m.textContent='Salvando…';const r=await AUTH().addEmailPassword(em,pw);if(r.error){m.textContent=r.error;return}if(r.confirm){m.textContent=`Enviamos um link de confirmação para ${em}. Depois de confirmar, você também entra por e-mail e senha.`;return}toast('Senha criada');setTimeout(()=>location.reload(),600);return}
+ if(f.id==='addtelf'){const m=$('#atmsg');if(ctStep===0){const n=normTel($('#at-num').value);if(!n){m.textContent='Digite o celular com DDD.';return}m.textContent='Enviando…';const r=await AUTH().addPhone(n);if(r){m.textContent=r;return}ctNum=n;ctStep=1;route();setTimeout(()=>$('#at-code')&&$('#at-code').focus(),50);return}
+  const c=$('#at-code').value.replace(/\D/g,'');if(c.length<6){m.textContent='Digite o código completo.';return}m.textContent='Conferindo…';const r=await AUTH().verifyPhoneChange(ctNum,c);if(r){m.textContent=r;return}ctStep=0;toast('Celular conectado');setTimeout(()=>location.reload(),600);return}
  if(f.id==='nsf'){const a=$('#ns-1').value,b=$('#ns-2').value,er=$('#nserr');if(a.length<8){er.textContent='Mínimo de 8 caracteres.';return}if(a!==b){er.textContent='As senhas não coincidem.';return}const r=await AUTH().newPassword(a);if(r){er.textContent=r;return}toast('Senha alterada');go('conta');return}
  if(f.id==='lookf'){const st=cl(S.settings);Object.assign(st,lookVals());try{S.settings=st;await API.saveSettings();applyLook();$('#lk-msg').textContent='Aparência salva e publicada.'}catch(x){$('#lk-msg').textContent='Não foi possível salvar.'}}
  if(f.id==='pgf'){const pg={about:$('#pg-about').value.trim(),trocas:$('#pg-trocas').value.trim(),privacidade:$('#pg-privacidade').value.trim()};try{await API.put('store/pages',pg);S.pages=pg;$('#pg-msg').textContent='Textos salvos.'}catch(x){$('#pg-msg').textContent='Não foi possível salvar.'}}

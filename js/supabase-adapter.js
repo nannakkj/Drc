@@ -157,13 +157,20 @@ if (!configured) {
     if (/Password should be at least/i.test(m)) return 'A senha é curta demais para a regra configurada no Supabase.';
     if (/Password should contain|weak|pwned|leaked/i.test(m)) return 'Senha fraca para a regra do Supabase: use letras maiúsculas, minúsculas, números e símbolos.';
     if (/invalid.*email|email.*invalid|validate email/i.test(m)) return 'Este e-mail não foi aceito. Confira se está digitado corretamente.';
+    if (/phone.*(provider|disabled|not enabled)|sms.*(provider|disabled)|Unsupported phone|Phone signups are disabled/i.test(m)) return 'O login por celular ainda não foi ativado pela loja (falta configurar o envio de SMS no Supabase).';
     if (/provider is not enabled|Unsupported provider/i.test(m)) return 'O login com Google ainda não foi ativado pela loja.';
+    if (/manual linking/i.test(m)) return 'A loja ainda não ativou a ligação de contas (opção "Allow manual linking" no Supabase).';
+    if (/identity.*already.*(linked|exists)|already linked/i.test(m)) return 'Essa conta Google já está ligada a outra conta da loja.';
+    if (/(phone|number).*(already|registered|exists)/i.test(m)) return 'Esse celular já está ligado a outra conta.';
+    if (/at least (1|one|2) identit|single identity|only identity/i.test(m)) return 'Essa é a única forma de entrar na sua conta. Adicione outra antes de desconectar esta.';
+    if (/token.*(expired|invalid)|otp.*(expired|invalid)|invalid.*(otp|code)/i.test(m)) return 'Código incorreto ou vencido. Peça um novo código.';
+    if (/invalid.*phone|phone.*invalid/i.test(m)) return 'Número de celular inválido. Use DDD + número.';
     if (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)) return 'Sem conexão com o Supabase. Confira o SUPABASE_URL no config.js.';
     return 'Não foi possível concluir. Detalhe do Supabase: ' + (m || 'erro desconhecido');
   };
   window.DRC_AUTH = {
     ready: true,
-    user: authUser ? { id: authUser.id, email: authUser.email, name: profile?.name || '', provider: authUser.app_metadata?.provider || 'email' } : null,
+    user: authUser ? { id: authUser.id, email: authUser.email || '', phone: authUser.phone || '', name: profile?.name || '', provider: authUser.app_metadata?.provider || 'email', providers: [...new Set((authUser.identities || []).map(i => i.provider))] } : null,
     role,
     async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); return error ? ptErr(error) : null; },
     async signUp(name, email, password) {
@@ -175,6 +182,30 @@ if (!configured) {
     async reset(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back() + '#nova-senha' }); return error ? ptErr(error) : null; },
     async newPassword(password) { const { error } = await sb.auth.updateUser({ password }); return error ? ptErr(error) : null; },
     async updateName(name) { if (!authUser) return 'Entre primeiro.'; const { error } = await sb.from('profiles').update({ name }).eq('id', authUser.id); return error ? ptErr(error) : null; },
+    /* celular: código por SMS (cria a conta na primeira vez) */
+    async phoneSend(phone, name) { const { error } = await sb.auth.signInWithOtp({ phone, options: { channel: 'sms', data: name ? { full_name: name } : undefined } }); return error ? ptErr(error) : null; },
+    async phoneVerify(phone, token) { const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' }); return error ? ptErr(error) : null; },
+    /* formas de entrar na conta logada */
+    async linkGoogle() { sessionStorage.setItem('drc.goto', 'conta'); const { error } = await sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: back() } }); if (error) sessionStorage.removeItem('drc.goto'); return error ? ptErr(error) : null; },
+    async unlink(provider) {
+      const { data, error } = await sb.auth.getUserIdentities();
+      if (error) return ptErr(error);
+      const list = data?.identities || [];
+      if (list.length < 2) return 'Essa é a única forma de entrar na sua conta. Adicione outra antes de desconectar esta.';
+      const idt = list.find(i => i.provider === provider);
+      if (!idt) return null;
+      const r = await sb.auth.unlinkIdentity(idt);
+      if (r.error) return ptErr(r.error);
+      await sb.auth.refreshSession(); return null;
+    },
+    async addPhone(phone) { const { error } = await sb.auth.updateUser({ phone }); return error ? ptErr(error) : null; },
+    async verifyPhoneChange(phone, token) { const { error } = await sb.auth.verifyOtp({ phone, token, type: 'phone_change' }); if (!error) await sb.auth.refreshSession(); return error ? ptErr(error) : null; },
+    async addEmailPassword(email, password) {
+      const attrs = { password }; if (email && email !== authUser?.email) attrs.email = email;
+      const { error } = await sb.auth.updateUser(attrs, { emailRedirectTo: back() });
+      if (error) return { error: ptErr(error) };
+      await sb.auth.refreshSession(); return { confirm: !!attrs.email };
+    },
     async signOut() { await sb.auth.signOut(); location.hash = 'inicio'; location.reload(); }
   };
 
@@ -190,6 +221,10 @@ if (!configured) {
       location.reload();
     }
   });
+
+  /* volta para "Minha conta" depois de ligar o Google */
+  const goto = sessionStorage.getItem('drc.goto');
+  if (goto && authUser) { sessionStorage.removeItem('drc.goto'); location.hash = goto; }
 
   const services = { db, user, assets: role === 'admin' || role === 'owner' ? assets : null };
   window.__sbResolve(async (name) => services[name] ?? null);
