@@ -4,7 +4,7 @@
    "user" (quem está logado) e "assets" (fotos). Este arquivo entrega esses
    mesmos três serviços usando o Supabase, e acrescenta o login (window.DRC_AUTH).
    ===================================================================== */
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
 
 const CFG = window.DRC_CONFIG || {};
 const configured = /^https:\/\//.test(CFG.SUPABASE_URL || '') && (CFG.SUPABASE_ANON_KEY || '').length > 20;
@@ -143,14 +143,23 @@ if (!configured) {
   /* ---------------- login ---------------- */
   const back = () => location.origin + location.pathname;
   const ptErr = (e) => {
-    const m = e?.message || '';
+    const m = e?.message || e?.error_description || String(e || '');
+    console.error('DRC login:', e);
     if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
     if (/Email not confirmed/i.test(m)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
-    if (/already registered|already been registered/i.test(m)) return 'Já existe uma conta com este e-mail. Entre ou recupere a senha.';
-    if (/Password should be at least/i.test(m)) return 'A senha precisa ter pelo menos 8 caracteres.';
-    if (/rate limit|too many/i.test(m)) return 'Muitas tentativas. Aguarde alguns minutos.';
-    if (/provider is not enabled/i.test(m)) return 'O login com Google ainda não foi ativado pela loja.';
-    return 'Não foi possível concluir agora. Tente de novo.';
+    if (/already registered|already been registered|already exists/i.test(m)) return 'Já existe uma conta com este e-mail. Entre ou recupere a senha.';
+    if (/not authorized|not allowed to send/i.test(m)) return 'O Supabase ainda não pode enviar e-mail para este endereço. Configure um SMTP próprio (Passo 6 do README) ou, para testar, desative "Confirm email" no Supabase.';
+    if (/sending (confirmation|recovery|magic|invite)|send.*e-?mail|smtp/i.test(m)) return 'O Supabase não conseguiu enviar o e-mail de confirmação. Configure o SMTP (Passo 6 do README) ou, para testar, desative "Confirm email".';
+    if (/rate limit|too many|over_email_send_rate_limit/i.test(m)) return 'Limite de envio de e-mails do Supabase atingido. Aguarde uma hora ou configure um SMTP próprio.';
+    if (/Invalid API key|No API key|apikey|Invalid JWT|JWT/i.test(m)) return 'A chave do Supabase no config.js está incorreta. Copie de novo a chave pública (anon ou publishable).';
+    if (/Database error/i.test(m)) return 'Erro no banco ao criar a conta. Rode de novo o arquivo supabase/schema.sql no SQL Editor.';
+    if (/Signups? not allowed|signup.*disabled/i.test(m)) return 'O cadastro está desativado no Supabase: ative "Allow new users to sign up".';
+    if (/Password should be at least/i.test(m)) return 'A senha é curta demais para a regra configurada no Supabase.';
+    if (/Password should contain|weak|pwned|leaked/i.test(m)) return 'Senha fraca para a regra do Supabase: use letras maiúsculas, minúsculas, números e símbolos.';
+    if (/invalid.*email|email.*invalid|validate email/i.test(m)) return 'Este e-mail não foi aceito. Confira se está digitado corretamente.';
+    if (/provider is not enabled|Unsupported provider/i.test(m)) return 'O login com Google ainda não foi ativado pela loja.';
+    if (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)) return 'Sem conexão com o Supabase. Confira o SUPABASE_URL no config.js.';
+    return 'Não foi possível concluir. Detalhe do Supabase: ' + (m || 'erro desconhecido');
   };
   window.DRC_AUTH = {
     ready: true,
